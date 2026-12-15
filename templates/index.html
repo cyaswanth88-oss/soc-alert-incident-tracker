@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SOC Alert &amp; Incident Tracker</title>
+  <style>
+    :root {
+      --bg-void: #06060a;
+      --bg-panel: #0d0c14;
+      --bg-elevated: #141221;
+      --bg-input: #09080f;
+      --border-purple: rgba(168, 85, 247, 0.28);
+      --border-orange: rgba(255, 106, 0, 0.45);
+      --text-main: #f4f1fa;
+      --text-muted: #9e96b8;
+      --orange: #ff6a00;
+      --orange-bright: #ff8c24;
+      --orange-soft: rgba(255, 106, 0, 0.14);
+      --purple: #9333ea;
+      --purple-bright: #c084fc;
+      --purple-soft: rgba(147, 51, 234, 0.16);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 28px;
+      font-family: var(--sans);
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 12% 0%, rgba(255, 106, 0, 0.13), transparent 36%),
+        radial-gradient(circle at 88% 8%, rgba(147, 51, 234, 0.18), transparent 40%),
+        var(--bg-void);
+      min-height: 100vh;
+    }
+
+    .container { max-width: 1380px; margin: 0 auto; }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 18px 22px;
+      margin-bottom: 22px;
+      background: linear-gradient(135deg, rgba(20, 18, 33, 0.95), rgba(13, 12, 20, 0.95));
+      border: 1px solid var(--border-purple);
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 24px rgba(147, 51, 234, 0.12);
+    }
+
+    .brand-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--orange-bright);
+      background: var(--orange-soft);
+      border: 1px solid var(--border-orange);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    .dot-live {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--orange);
+      box-shadow: 0 0 10px var(--orange);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #ffffff 0%, #fDBA74 48%, #d8b4fe 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle { margin: 4px 0 0; font-size: 13px; color: var(--text-muted); }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--purple-bright);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    h2::before {
+      content: "";
+      width: 4px;
+      height: 15px;
+      border-radius: 2px;
+      background: linear-gradient(180deg, var(--orange), var(--purple-bright));
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-purple);
+      border-radius: 12px;
+      padding: 16px 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::after {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--orange), var(--purple));
+    }
+
+    .card .label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .card .num {
+      margin-top: 8px;
+      font-family: var(--mono);
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--orange-bright);
+    }
+    .card.purple-accent .num { color: var(--purple-bright); }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-purple);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 24px;
+    }
+
+    form.inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+
+    input, select, button {
+      padding: 7px 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(168, 85, 247, 0.32);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-family: var(--sans);
+      font-size: 13px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--orange);
+      box-shadow: 0 0 0 3px rgba(255, 106, 0, 0.18);
+    }
+
+    button {
+      background: linear-gradient(135deg, var(--orange), #d9480f);
+      border: 1px solid rgba(255, 140, 36, 0.6);
+      color: #ffffff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: linear-gradient(135deg, var(--orange-bright), var(--orange));
+      box-shadow: 0 0 14px rgba(255, 106, 0, 0.35);
+    }
+
+    button.secondary {
+      background: var(--purple-soft);
+      border: 1px solid rgba(192, 132, 252, 0.45);
+      color: var(--purple-bright);
+    }
+
+    button.secondary:hover {
+      background: rgba(147, 51, 234, 0.28);
+      box-shadow: 0 0 14px rgba(147, 51, 234, 0.28);
+    }
+
+    button.danger {
+      background: var(--danger-soft);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+
+    button.danger:hover { background: rgba(239, 68, 68, 0.28); }
+
+    .reset-link {
+      font-size: 13px;
+      color: var(--purple-bright);
+      text-decoration: none;
+      padding: 6px 8px;
+    }
+    .reset-link:hover { color: var(--orange-bright); text-decoration: underline; }
+
+    .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid rgba(168, 85, 247, 0.2); }
+
+    table { width: 100%; border-collapse: collapse; background: var(--bg-elevated); font-size: 13px; }
+
+    th, td { padding: 10px 12px; border-bottom: 1px solid rgba(168, 85, 247, 0.14); text-align: left; vertical-align: middle; }
+
+    th {
+      background: #120e1f;
+      color: #d8b4fe;
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    tr:hover td { background: rgba(147, 51, 234, 0.07); }
+    tr:last-child td { border-bottom: none; }
+
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .muted { color: var(--text-muted); font-size: 12px; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .sev-critical, .sev-high {
+      background: var(--orange-soft);
+      color: var(--orange-bright);
+      border: 1px solid var(--border-orange);
+    }
+
+    .sev-medium {
+      background: var(--purple-soft);
+      color: var(--purple-bright);
+      border: 1px solid rgba(192, 132, 252, 0.4);
+    }
+
+    .sev-low {
+      background: rgba(148, 163, 184, 0.12);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+
+    .grid2 { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 22px; align-items: start; }
+    @media (max-width: 1020px) { .grid2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div>
+        <div class="brand-tag"><span class="dot-live"></span> SOC Operations Console</div>
+        <h1>SOC Alert &amp; Incident Tracker</h1>
+        <p class="subtitle">Relational telemetry triage, incident correlation, IOC evidence &amp; immutable audit trail</p>
+      </div>
+      <div class="mono muted">DB: <span style="color:var(--purple-bright);">soc_tracker</span> &bull; MariaDB + Flask</div>
+    </header>
+
+    <section class="kpis">
+      <div class="card">
+        <div class="label">Open High / Critical Alerts</div>
+        <div class="num">{{ open_high_cnt }}</div>
+      </div>
+      <div class="card purple-accent">
+        <div class="label">Active Incidents</div>
+        <div class="num">{{ active_inc_cnt }}</div>
+      </div>
+      <div class="card">
+        <div class="label">Audit Trail Events</div>
+        <div class="num">{{ audit_cnt }}</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Alerts Triage Queue</h2>
+      <form class="inline" method="get" action="/">
+        <input type="text" name="q" value="{{ search_q }}" placeholder="Search UID, rule, host, IP...">
+        <select name="status">
+          <option value="">All Statuses</option>
+          {% for s in ["new", "triaged", "investigating", "contained", "resolved", "closed"] %}
+            <option value="{{ s }}" {% if status_filter == s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+        <select name="severity">
+          <option value="">All Severities</option>
+          {% for sev in ["low", "medium", "high", "critical"] %}
+            <option value="{{ sev }}" {% if severity_filter == sev %}selected{% endif %}>{{ sev }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit">Filter Queue</button>
+        <a class="reset-link" href="/">Reset</a>
+      </form>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Alert UID</th>
+              <th>Rule &amp; Asset</th>
+              <th>Severity</th>
+              <th>Conf.</th>
+              <th>Triage Update</th>
+              <th>Incident Link</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for a in alerts %}
+            <tr>
+              <td>
+                <div class="mono" style="color:var(--orange-bright);font-weight:700;">{{ a.alert_uid }}</div>
+                <div class="muted mono">{{ a.status }} &bull; {{ a.disposition }}</div>
+              </td>
+              <td>
+                <div>{{ a.rule_name }}</div>
+                <div class="muted mono">{{ a.hostname }} ({{ a.ip_address }})</div>
+              </td>
+              <td><span class="badge sev-{{ a.severity }}">{{ a.severity }}</span></td>
+              <td class="mono">{{ a.confidence }}%</td>
+              <td>
+                <form class="inline" style="margin:0;" method="post" action="/alerts/{{ a.alert_id }}/update">
+                  <select name="status">
+                    {% for s in ["new", "triaged", "investigating", "contained", "resolved", "closed"] %}
+                      <option value="{{ s }}" {% if a.status == s %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                  </select>
+                  <select name="disposition">
+                    {% for d in ["undetermined", "true_positive", "false_positive", "benign_positive"] %}
+                      <option value="{{ d }}" {% if a.disposition == d %}selected{% endif %}>{{ d }}</option>
+                    {% endfor %}
+                  </select>
+                  <button type="submit">Save</button>
+                </form>
+              </td>
+              <td>
+                <form class="inline" style="margin:0;" method="post" action="/alerts/{{ a.alert_id }}/link-incident">
+                  <select name="incident_id">
+                    {% for inc in incident_options %}
+                      <option value="{{ inc.incident_id }}">{{ inc.incident_code }}</option>
+                    {% endfor %}
+                  </select>
+                  <button class="secondary" type="submit">Link</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="grid2">
+      <div>
+        <section class="panel">
+          <h2>Active Incidents</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Code</th><th>Title</th><th>Severity</th><th>Status</th><th>Alerts / Evid.</th></tr>
+              </thead>
+              <tbody>
+                {% for inc in incidents %}
+                <tr>
+                  <td class="mono" style="color:var(--purple-bright);font-weight:600;">{{ inc.incident_code }}</td>
+                  <td>{{ inc.title }}</td>
+                  <td><span class="badge sev-{{ inc.severity }}">{{ inc.severity }}</span></td>
+                  <td class="mono">{{ inc.status }}</td>
+                  <td class="mono">{{ inc.linked_alerts_count }} / {{ inc.evidence_count }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Evidence Items (IOCs)</h2>
+          <form class="inline" method="post" action="/evidence/add">
+            <select name="incident_id">
+              <option value="">Incident (opt)</option>
+              {% for inc in incident_options %}
+                <option value="{{ inc.incident_id }}">{{ inc.incident_code }}</option>
+              {% endfor %}
+            </select>
+            <input type="number" name="alert_id" placeholder="Alert ID (opt)" style="width:118px;">
+            <select name="evidence_type">
+              {% for t in ["ip", "domain", "hash", "log_snippet", "note"] %}
+                <option value="{{ t }}">{{ t }}</option>
+              {% endfor %}
+            </select>
+            <input type="text" name="ioc_value" placeholder="IOC / indicator value" required>
+            <button type="submit">Add IOC</button>
+          </form>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Type</th><th>IOC / Value</th><th>Target</th><th>Action</th></tr>
+              </thead>
+              <tbody>
+                {% for ev in evidence %}
+                <tr>
+                  <td><span class="badge sev-medium">{{ ev.evidence_type }}</span></td>
+                  <td class="mono">{{ ev.ioc_value }}</td>
+                  <td class="mono muted">{{ ev.incident_code or "" }} {% if ev.alert_uid %}({{ ev.alert_uid }}){% endif %}</td>
+                  <td>
+                    <form method="post" action="/evidence/{{ ev.evidence_id }}/delete" style="margin:0;">
+                      <button class="danger" type="submit">Delete</button>
+                    </form>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel">
+        <h2>Recent Audit Trail (audit_logs)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Entity</th><th>Action</th><th>Old &rarr; New</th><th>Timestamp</th></tr>
+            </thead>
+            <tbody>
+              {% for au in audits %}
+              <tr>
+                <td class="mono" style="color:var(--orange-bright);">{{ au.entity_type }} #{{ au.entity_id }}</td>
+                <td class="mono">{{ au.action_type }}</td>
+                <td class="mono"><span class="muted">{{ au.old_value }}</span> &rarr; <span style="color:var(--purple-bright);">{{ au.new_value }}</span></td>
+                <td class="mono muted">{{ au.changed_at }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+</body>
+</html>
